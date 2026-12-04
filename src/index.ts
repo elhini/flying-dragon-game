@@ -6,6 +6,7 @@ import { setupPointerControls } from './pointer-controls.ts';
 import { createView, element } from './view.ts';
 import { setupPwa } from './pwa.ts';
 import { loadSettings, setupSettings } from './settings-ui.ts';
+import { saveResult } from './results.ts';
 
 const removePwa = setupPwa();
 
@@ -42,7 +43,7 @@ element('#game-controls-help').textContent = window.matchMedia('(pointer: coarse
   : 'Зажми левую кнопку мыши, чтобы лететь к курсору, или используй стрелки. Стреляй пробелом.';
 
 const events = new AbortController();
-document.querySelectorAll<HTMLButtonElement>('.game-settings-open').forEach(button => {
+document.querySelectorAll<HTMLButtonElement>('.game-home-open').forEach(button => {
   button.addEventListener('click', () => {
     resetInput();
     configuring = true;
@@ -71,7 +72,17 @@ let frameId = 0;
 function frame(now: number): void {
   // Resume a hidden tab without simulating an unbounded backlog of frames.
   if (previous !== undefined && !configuring && !document.hidden && advanceGame(state, Math.min(now - previous, 100))) {
-    if (state.status !== 'playing') resetInput();
+    // advanceGame stops returning changes once the game has ended.
+    if (state.status !== 'playing') {
+      saveResult({
+        finishedAt: Date.now(),
+        outcome: state.status,
+        crystals: state.collected,
+        enemiesDefeated: state.enemiesDefeated,
+        settings: state.settings,
+      });
+      resetInput();
+    }
     view.render(state);
   }
   previous = now;

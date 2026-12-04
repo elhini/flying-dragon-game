@@ -130,7 +130,7 @@ test('shows the victory message and stops gameplay', async ({ page }) => {
   await openGame(page, { items: [{ x: 750, y: 310 }], enemies: [{ x: 1100, y: 600 }] });
   await holdKey(page, 'ArrowRight', 100);
   await expect(page.locator('#items-scale-text')).toHaveText('10 / 10');
-  await expect(page.locator('#game-won')).toHaveText('Ты победил, поздравляю! Чтобы начать заново, обнови страницу или нажми Ещё раз Чтобы изменить сложность, нажми Настройки');
+  await expect(page.locator('#game-won')).toHaveText('Ты победил, поздравляю! Чтобы начать заново, нажми Ещё раз Чтобы открыть статистику и настройки, нажми Главный экран');
   await expect(page.locator('#game-over')).toBeHidden();
   const stopped = await position(page);
   await holdKey(page, 'ArrowLeft', 300);
@@ -143,7 +143,7 @@ test('shows the death message and supports restarting with Space', async ({ page
   await openGame(page, { items: [{ x: 1100, y: 600 }], enemies: [{ x: 650, y: 310 }] });
   await holdKey(page, 'ArrowRight', 1600);
   await expect(page.locator('#player-health-scale-text')).toHaveText('0 / 100');
-  await expect(page.locator('#game-over')).toHaveText('Твой дракон погиб. Чтобы начать заново, обнови страницу или нажми Ещё раз Чтобы изменить сложность, нажми Настройки');
+  await expect(page.locator('#game-over')).toHaveText('Твой дракон погиб. Чтобы начать заново, нажми Ещё раз Чтобы открыть статистику и настройки, нажми Главный экран');
   await restartGame(page, 'Space');
 });
 test('repeated restarts keep one input handler and a playable fresh game', async ({ page }) => {

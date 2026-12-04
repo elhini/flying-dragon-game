@@ -32,6 +32,7 @@ export interface GameState {
   fires: Fire[];
   nextFireId: number;
   collected: number;
+  enemiesDefeated: number;
   status: 'playing' | 'won' | 'dead';
 }
 export interface Command { motion: Motion; fire: boolean; start: boolean }
@@ -65,7 +66,7 @@ export function createGame(viewport: Size, random: () => number = Math.random, s
     items: spawn(RULES.items, 30),
     enemies: spawn(configured.enemyCount, 70).map(enemy => ({ ...enemy, angle: 0, hitting: false, hitCooldownMs: 0 })),
     terrain: (['grass', 'earth', 'stone'] as const)[integer(0, 2)]!,
-    fires: [], nextFireId: 1, collected: 0, status: 'playing',
+    fires: [], nextFireId: 1, collected: 0, enemiesDefeated: 0, status: 'playing',
   };
   fit(state.player, sizes.player, viewport);
   clearStartingArea(state);
@@ -212,6 +213,7 @@ function advanceFires(state: GameState, elapsedMs: number): boolean {
     }
     if (nearest) {
       state.enemies = state.enemies.filter(enemy => enemy !== nearest.enemy);
+      state.enemiesDefeated++;
       fire.x += (end.x - fire.x) * nearest.time;
       fire.y += (end.y - fire.y) * nearest.time;
       fire.fadingMs = 0;

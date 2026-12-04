@@ -1,6 +1,7 @@
 import { DEFAULT_SETTINGS, normalizeSettings, PRESETS } from './settings.ts';
 import type { GameSettings } from './settings.ts';
 import { element } from './view.ts';
+import { loadResults, summarizeResults } from './results.ts';
 
 const storageKey = 'flying-dragon-game:settings';
 
@@ -10,8 +11,8 @@ export function loadSettings(): GameSettings {
 }
 
 export function setupSettings(onStart: (settings: GameSettings) => void) {
-  const dialog = element<HTMLDialogElement>('#game-settings');
-  const form = element<HTMLFormElement>('#game-settings form');
+  const dialog = element<HTMLDialogElement>('#game-home');
+  const form = element<HTMLFormElement>('#game-home form');
   const updateButton = element<HTMLButtonElement>('#update-game');
   const fields = {
     enemyCount: element<HTMLInputElement>('#enemy-count'),
@@ -56,6 +57,9 @@ export function setupSettings(onStart: (settings: GameSettings) => void) {
   return {
     open(settings: GameSettings): void {
       render(settings);
+      for (const [key, count] of Object.entries(summarizeResults(loadResults()))) {
+        element(`[data-stat="${key}"]`).textContent = count.toLocaleString('ru');
+      }
       // A modal makes outside elements inert; keep the update action in its top layer.
       dialog.append(updateButton);
       if (!dialog.open) dialog.showModal();

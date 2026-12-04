@@ -83,26 +83,26 @@ test('a waiting update preserves games in every window and activates after they 
 for (const touch of [false, true]) {
   test.describe(touch ? 'touch update' : 'desktop update', () => {
     test.use({ hasTouch: touch, viewport: touch ? { width: 420, height: 740 } : { width: 1280, height: 720 } });
-    test('an update is clickable below the settings dialog before starting a game', async ({ page, context, releases }) => {
+    test('an update is clickable below the home screen before starting a game', async ({ page, context, releases }) => {
       await page.goto(releases.url);
       await expectOfflineReady(page);
-      const settings = page.getByRole('dialog', { name: 'Настройки игры' });
-      await expect(settings).toBeVisible();
+      const home = page.getByRole('dialog', { name: 'Flying Dragon' });
+      await expect(home).toBeVisible();
       releases.publish();
       await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
       const update = page.locator('#update-game');
       await expect(update).toBeVisible();
       const buttonBox = (await update.boundingBox())!;
-      const settingsBox = (await settings.boundingBox())!;
+      const homeBox = (await home.boundingBox())!;
       await context.setOffline(true);
       if (touch) await update.tap({ timeout: 3000 }); else await update.click({ timeout: 3000 });
       await expect(page).toHaveTitle('Dragon second');
-      await expect(settings).toBeVisible();
+      await expect(home).toBeVisible();
       await expect(update).toBeHidden();
       const viewport = page.viewportSize()!;
       expect(buttonBox.x + buttonBox.width / 2).toBeCloseTo(viewport.width / 2, 0);
       expect(buttonBox.y + buttonBox.height).toBeCloseTo(viewport.height - 16, 0);
-      expect(buttonBox.y).toBeGreaterThan(settingsBox.y + settingsBox.height);
+      expect(buttonBox.y).toBeGreaterThan(homeBox.y + homeBox.height);
     });
     test('the update button applies a downloaded release offline without reloading other games', async ({ page, context, releases }) => {
       await page.goto(releases.url);

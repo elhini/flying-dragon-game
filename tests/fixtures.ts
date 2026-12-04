@@ -75,14 +75,14 @@ export async function touchInput(page: Page) {
 }
 
 export async function expectFreshGame(page: Page, enemyCount = 6): Promise<void> {
-  if (await page.locator('#game-settings').isVisible()) await page.getByRole('button', { name: 'Играть', exact: true }).click();
+  if (await page.locator('#game-home').isVisible()) await page.getByRole('button', { name: 'Играть', exact: true }).click();
   await expect(page.locator('.item')).toHaveCount(10);
   await expect(page.locator('.enemy')).toHaveCount(enemyCount);
   await expect(page.locator('.fire')).toHaveCount(0);
   await expect(page.locator('#player')).not.toHaveClass(/finished|dead|won/);
   await expect(page.locator('#items-scale-text')).toHaveText('0 / 10');
   await expect(page.locator('#player-health-scale-text')).toHaveText('100 / 100');
-  await expect(page.locator('#game-settings')).not.toBeVisible();
+  await expect(page.locator('#game-home')).not.toBeVisible();
   await expect(page.locator('#game-won')).toBeHidden();
   await expect(page.locator('#game-over')).toBeHidden();
 }
@@ -103,7 +103,7 @@ export async function restartGame(page: Page, method: 'click' | 'tap' | 'Enter' 
   } else {
     await button.click();
   }
-  await expect(page.locator('#game-settings')).not.toBeVisible();
+  await expect(page.locator('#game-home')).not.toBeVisible();
   await expectFreshGame(page, enemyCount);
   expect(await originalDocument.evaluate(original => original === document)).toBe(true);
   await originalDocument.dispose();

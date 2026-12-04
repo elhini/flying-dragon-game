@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { expectOfflineReady, holdKey, openGame, position, restartGame, touchInput } from './fixtures.ts';
 import type { Page } from '@playwright/test';
 
-const dialog = (page: Page) => page.getByRole('dialog', { name: 'Настройки игры' });
-const values = (page: Page) => page.locator('#game-settings input[type="range"]').evaluateAll(inputs => inputs.map(input => Number((input as HTMLInputElement).value)));
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Flying Dragon' });
+const values = (page: Page) => page.locator('#game-home input[type="range"]').evaluateAll(inputs => inputs.map(input => Number((input as HTMLInputElement).value)));
 
 test('settings are shown before play and slider keys cannot move the dragon', async ({ page }) => {
   await page.goto('./');
