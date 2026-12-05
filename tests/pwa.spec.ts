@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { expectOfflineReady, expectFreshGame, holdKey, openGame, position, restartGame } from './fixtures.ts';
+import { expectOfflineReady, expectFreshGame, holdKey, nextLevel, openGame, position } from './fixtures.ts';
 
 test('installation metadata and icons resolve within the game directory', async ({ page }) => {
   await page.goto('./');
+  await expect(page).toHaveTitle('Драконьи камни');
+  await expect(page.getByRole('heading', { name: 'Драконьи камни', level: 1 })).toBeVisible();
   const link = page.locator('link[rel="manifest"]');
   await expect(link).toHaveCount(1);
   const manifestURL = await link.evaluate((element: HTMLLinkElement) => element.href);
@@ -10,7 +12,8 @@ test('installation metadata and icons resolve within the game directory', async 
   expect(response.ok()).toBe(true);
   const manifest = await response.json();
   const directory = new URL('./', page.url()).href;
-  expect(manifest.name).toBe('Flying Dragon');
+  expect(manifest.name).toBe('Драконьи камни');
+  expect(manifest.short_name).toBe('Драконьи камни');
   expect(manifest.display).toBe('standalone');
   for (const key of ['start_url', 'scope']) expect(new URL(manifest[key], manifestURL).href).toBe(directory);
   const cdp = await page.context().newCDPSession(page);
@@ -39,7 +42,7 @@ test('installation metadata and icons resolve within the game directory', async 
   expect((await page.request.get((await apple.getAttribute('href'))!)).ok()).toBe(true);
 });
 
-test('offline reload and a new launch retain images, flight, fire and restart', async ({ page, context }) => {
+test('offline reload and a new launch retain images, flight, fire and level progress', async ({ page, context }) => {
   await openGame(page, { items: [{ x: 900, y: 310 }] });
   await expectOfflineReady(page);
   const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
@@ -66,11 +69,11 @@ test('offline reload and a new launch retain images, flight, fire and restart', 
   await expect(page.locator('.fire')).toHaveCount(1);
   await holdKey(page, 'ArrowRight', 2000);
   await expect(page.locator('#game-won')).toBeVisible();
-  await restartGame(page, 'click');
+  await nextLevel(page, 'click');
   const url = page.url();
   await page.close();
   const launched = await context.newPage();
   await launched.goto(url);
-  await expectFreshGame(launched);
+  await expectFreshGame(launched, 6, 2);
   await expectOfflineReady(launched);
 });

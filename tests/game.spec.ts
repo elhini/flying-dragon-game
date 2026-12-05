@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { holdKey, openGame, position, restartGame } from './fixtures.ts';
+import { holdKey, nextLevel, openGame, position, restartGame, seedField } from './fixtures.ts';
 
 async function objectsOutsideViewport(page: Page) {
   return page.locator('#player, .item, .enemy').evaluateAll(elements => elements.flatMap(element => {
@@ -124,20 +124,20 @@ test('a fireball destroys an enemy at its current position after resize', async 
   await resizeGame(page, { width: 640, height: 480 });
   await page.keyboard.press('Space');
   await page.clock.runFor(400);
-  await expect(page.locator('.enemy')).toHaveCount(5);
+  await expect(page.locator('.enemy')).toHaveCount(4);
 });
 test('shows the victory message and stops gameplay', async ({ page }) => {
   await openGame(page, { items: [{ x: 750, y: 310 }], enemies: [{ x: 1100, y: 600 }] });
   await holdKey(page, 'ArrowRight', 100);
   await expect(page.locator('#items-scale-text')).toHaveText('10 / 10');
-  await expect(page.locator('#game-won')).toHaveText('Ты победил, поздравляю! Чтобы начать заново, нажми Ещё раз Чтобы открыть статистику и настройки, нажми Главный экран');
+  await expect(page.locator('#game-won')).toHaveText('Ты победил, поздравляю! Чтобы продолжить, нажми Следующий уровень Чтобы открыть статистику и настройки, нажми Главный экран');
   await expect(page.locator('#game-over')).toBeHidden();
   const stopped = await position(page);
   await holdKey(page, 'ArrowLeft', 300);
   await page.keyboard.press('Space');
   expect(await position(page)).toEqual(stopped);
   await expect(page.locator('.fire')).toHaveCount(0);
-  await restartGame(page, 'click');
+  await nextLevel(page, 'click');
 });
 test('shows the death message and supports restarting with Space', async ({ page }) => {
   await openGame(page, { items: [{ x: 1100, y: 600 }], enemies: [{ x: 650, y: 310 }] });
@@ -146,16 +146,28 @@ test('shows the death message and supports restarting with Space', async ({ page
   await expect(page.locator('#game-over')).toHaveText('Твой дракон погиб. Чтобы начать заново, нажми Ещё раз Чтобы открыть статистику и настройки, нажми Главный экран');
   await restartGame(page, 'Space');
 });
-test('repeated restarts keep one input handler and a playable fresh game', async ({ page }) => {
-  await openGame(page, { items: [{ x: 750, y: 310 }], enemies: [{ x: 1100, y: 600 }] });
-  for (let round = 0; round < 3; round++) {
+test('advancing keeps one input handler and completing the chapter ends progression', async ({ page }) => {
+  const layout = { items: [{ x: 750, y: 310 }], enemies: [{ x: 1100, y: 600 }] };
+  await openGame(page, layout);
+  for (let level = 2; level <= 5; level++) {
     await holdKey(page, 'ArrowRight', 100);
     await expect(page.locator('#game-won')).toBeVisible();
-    await restartGame(page, 'Enter');
+    await seedField(page, { ...layout, level });
+    await nextLevel(page, 'Enter', level);
   }
   const before = await position(page);
   await holdKey(page, 'ArrowUp', 100);
   expect(before.y - (await position(page)).y).toBeCloseTo(18, -1);
   await page.keyboard.press('Space');
   await expect(page.locator('.fire')).toHaveCount(1);
+  await holdKey(page, 'ArrowRight', 300);
+  await expect(page.locator('#game-victory-title')).toHaveText('Глава пройдена!');
+  await expect(page.getByRole('button', { name: 'Следующий уровень' })).toBeHidden();
+  await page.getByRole('button', { name: 'Главный экран' }).click();
+  await expect(page.locator('#home-progress')).toHaveText('Уровней пройдено 5 из 5');
+  await expect(page.locator('.settings-play')).toBeHidden();
+  const announcement = page.getByText('Скоро тебя ждут новые уровни и боссы!', { exact: true });
+  await expect(announcement).toBeVisible();
+  await page.reload();
+  await expect(announcement).toBeVisible();
 });

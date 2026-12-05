@@ -1,24 +1,24 @@
 import { test, expect } from '@playwright/test';
-import { expectOfflineReady, holdKey, openGame, position, restartGame, touchInput } from './fixtures.ts';
+import { expectOfflineReady, holdKey, nextLevel, openGame, position, touchInput } from './fixtures.ts';
 import type { Page } from '@playwright/test';
 
-const dialog = (page: Page) => page.getByRole('dialog', { name: 'Flying Dragon' });
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Драконьи камни' });
 const values = (page: Page) => page.locator('#game-home input[type="range"]').evaluateAll(inputs => inputs.map(input => Number((input as HTMLInputElement).value)));
 
 test('settings are shown before play and slider keys cannot move the dragon', async ({ page }) => {
   await page.goto('./');
   await expect(dialog(page)).toBeVisible();
-  await expect(dialog(page)).toContainText('Собери все 10 кристаллов и избегай врагов.');
+  await expect(dialog(page)).toContainText('Собери все кристаллы и избегай врагов.');
   await expect(dialog(page)).not.toContainText('Выбери, как будем играть');
   await expect(dialog(page)).not.toContainText('Нулевой удар');
   await expect(dialog(page)).not.toContainText('Можно играть без интернета.');
   await expect(page.locator('#game-help')).toHaveCount(0);
-  expect(await values(page)).toEqual([6, 60, 5]);
+  expect(await values(page)).toEqual([5, 60, 5]);
   const before = await position(page);
   const count = page.getByRole('slider', { name: 'Количество врагов' });
   await count.focus();
   await page.keyboard.press('ArrowLeft');
-  await expect(count).toHaveValue('5');
+  await expect(count).toHaveValue('4');
   expect(await position(page)).toEqual(before);
   await expect(page.locator('.fire')).toHaveCount(0);
 });
@@ -28,7 +28,7 @@ test('presets set all three sliders and the selected settings survive an offline
   for (const [name, expected, percentages] of [
     ['Спокойный', [0, 0, 0], ['0%', '0%']],
     ['Лёгкий', [3, 30, 2], ['50%', '40%']],
-    ['Обычный', [6, 60, 5], ['100%', '100%']],
+    ['Обычный', [5, 60, 5], ['100%', '100%']],
   ] as const) {
     const button = page.getByRole('button', { name, exact: true });
     await button.click();
@@ -51,19 +51,19 @@ test('presets set all three sliders and the selected settings survive an offline
   await expect(page.locator('.enemy')).toHaveCount(3);
 });
 
-test('a peaceful game can be won and restarted without enemies or changing its settings', async ({ page }) => {
+test('a peaceful game can advance without enemies or changing its settings', async ({ page }) => {
   await openGame(page, { items: [{ x: 900, y: 310 }] }, false);
   await page.getByRole('button', { name: 'Спокойный', exact: true }).click();
   await page.getByRole('button', { name: 'Играть', exact: true }).click();
   await expect(page.locator('.enemy')).toHaveCount(0);
   await holdKey(page, 'ArrowRight', 2000);
   await expect(page.locator('#game-won')).toBeVisible();
-  await restartGame(page, 'click', 0);
+  await nextLevel(page, 'click', 2, 0);
   await expect(dialog(page)).not.toBeVisible();
   await page.reload();
   expect(await values(page)).toEqual([0, 0, 0]);
   await page.getByRole('button', { name: 'Обычный', exact: true }).click();
-  await page.getByRole('button', { name: 'Играть', exact: true }).click();
+  await page.getByRole('button', { name: 'Продолжить с уровня 2', exact: true }).click();
   await expect(page.locator('.enemy')).toHaveCount(6);
 });
 
@@ -71,11 +71,11 @@ test('zero damage allows the dragon to practise around attacking enemies', async
   await openGame(page, { items: [{ x: 1100, y: 600 }], enemies: [{ x: 650, y: 310 }] }, false);
   await page.getByRole('slider', { name: 'Сила удара' }).focus();
   await page.keyboard.press('Home');
-  expect(await values(page)).toEqual([6, 60, 0]);
+  expect(await values(page)).toEqual([5, 60, 0]);
   await page.getByRole('button', { name: 'Играть', exact: true }).click();
   await holdKey(page, 'ArrowRight', 1600);
   await page.clock.runFor(4000);
-  await expect(page.locator('.enemy.hitting')).toHaveCount(6);
+  await expect(page.locator('.enemy.hitting')).toHaveCount(5);
   await expect(page.locator('#player-health-scale-text')).toHaveText('100 / 100');
   await expect(page.locator('#game-over')).toBeHidden();
 });
@@ -87,7 +87,7 @@ for (const unavailable of [false, true]) {
       else localStorage.setItem('flying-dragon-game:settings', 'invalid JSON');
     }, unavailable);
     await page.goto('./');
-    expect(await values(page)).toEqual([6, 60, 5]);
+    expect(await values(page)).toEqual([5, 60, 5]);
     await page.getByRole('button', { name: 'Спокойный', exact: true }).click();
     await page.getByRole('button', { name: 'Играть', exact: true }).click();
     await expect(dialog(page)).not.toBeVisible();

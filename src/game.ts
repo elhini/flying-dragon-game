@@ -1,6 +1,8 @@
 import { bounds, circlesIntersect, fit, fitOutside, intersects, normalized, sizesFor, sweep } from './geometry.ts';
 import type { Point, Size } from './geometry.ts';
-import { DEFAULT_SETTINGS, normalizeSettings } from './settings.ts';
+import { getLevel } from './levels.ts';
+import type { Level } from './levels.ts';
+import { normalizeSettings } from './settings.ts';
 import type { GameSettings } from './settings.ts';
 
 export interface Sprite extends Point { id: number; type: 1 | 2 | 3 }
@@ -22,6 +24,7 @@ export interface Fire extends Point {
 export type Motion = { kind: 'direction'; vector: Point } | { kind: 'target'; point: Point };
 export interface GameState {
   viewport: Size;
+  level: Level;
   settings: GameSettings;
   terrain: 'grass' | 'earth' | 'stone';
   player: Player;
@@ -36,7 +39,7 @@ export interface GameState {
   status: 'playing' | 'won' | 'dead';
 }
 export interface Command { motion: Motion; fire: boolean; start: boolean }
-export const RULES = { items: 10, health: 100, damageIntervalMs: 250, playerHitRadiusRatio: 0.5, enemyHitRadiusRatio: 0.5, startClearance: 20, speed: 180, fireSpeed: 500, turnMs: 150, fadeMs: 1000 } as const;
+export const RULES = { health: 100, damageIntervalMs: 250, playerHitRadiusRatio: 0.5, enemyHitRadiusRatio: 0.5, startClearance: 20, speed: 180, fireSpeed: 500, turnMs: 150, fadeMs: 1000 } as const;
 
 export function dangerRadiiFor(sizes: ReturnType<typeof sizesFor>) {
   return {
@@ -45,8 +48,8 @@ export function dangerRadiiFor(sizes: ReturnType<typeof sizesFor>) {
   };
 }
 
-export function createGame(viewport: Size, random: () => number = Math.random, settings: GameSettings = DEFAULT_SETTINGS): GameState {
-  const configured = normalizeSettings(settings);
+export function createGame(viewport: Size, random: () => number = Math.random, settings?: GameSettings, level = getLevel(1)): GameState {
+  const configured = normalizeSettings(settings, level.maxEnemies);
   const sizes = sizesFor(viewport);
   const integer = (min: number, max: number) => Math.floor(random() * (Math.floor(max) - min + 1)) + min;
   const spawn = (count: number, side: number): Sprite[] => Array.from({ length: count }, (_, i) => ({
@@ -56,6 +59,7 @@ export function createGame(viewport: Size, random: () => number = Math.random, s
   }));
   const state: GameState = {
     viewport: { ...viewport },
+    level,
     settings: configured,
     player: {
       x: Math.round((viewport.width - sizes.player.width) / 2),
@@ -63,7 +67,7 @@ export function createGame(viewport: Size, random: () => number = Math.random, s
       health: RULES.health, angle: 0, targetAngle: 0, turnFrom: 0, turnElapsed: RULES.turnMs, direction: { x: 0, y: -1 },
     },
     motion: { kind: 'direction', vector: { x: 0, y: 0 } }, started: false,
-    items: spawn(RULES.items, 30),
+    items: spawn(level.crystals, 30),
     enemies: spawn(configured.enemyCount, 70).map(enemy => ({ ...enemy, angle: 0, hitting: false, hitCooldownMs: 0 })),
     terrain: (['grass', 'earth', 'stone'] as const)[integer(0, 2)]!,
     fires: [], nextFireId: 1, collected: 0, enemiesDefeated: 0, status: 'playing',
@@ -172,7 +176,7 @@ function contacts(state: GameState, elapsedMs: number): boolean {
   const remaining = state.items.filter(item => !intersects(playerBounds, bounds(item, sizes.item)));
   let changed = remaining.length !== state.items.length;
   state.items = remaining;
-  state.collected = RULES.items - state.items.length;
+  state.collected = state.level.crystals - state.items.length;
   state.enemies.forEach(enemy => {
     enemy.hitCooldownMs = Math.max(0, enemy.hitCooldownMs - elapsedMs);
     const hitting = circlesIntersect(

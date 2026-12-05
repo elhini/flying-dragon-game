@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceGame, applyCommand, createGame } from '../src/game.ts';
+import { getLevel } from '../src/levels.ts';
+import { decodeDifficulty, resolveDifficulty } from '../src/settings.ts';
 
 const viewport = { width: 1600, height: 1200 };
 function start(state: ReturnType<typeof createGame>) {
@@ -8,11 +10,23 @@ function start(state: ReturnType<typeof createGame>) {
 }
 
 test('configured enemy counts include a peaceful game while keeping ten gems', () => {
-  for (const enemyCount of [0, 2, 6]) {
+  for (const enemyCount of [0, 2, 5]) {
     const state = createGame(viewport, () => 0.9, { enemyCount, enemySpeed: 20, enemyDamage: 1 });
     assert.equal(state.enemies.length, enemyCount);
     assert.equal(state.items.length, 10);
   }
+});
+
+test('presets scale with the level and a saved custom count remains fixed', () => {
+  const normal = decodeDifficulty({ enemyCount: 6, enemySpeed: 60, enemyDamage: 5 });
+  const calm = resolveDifficulty('calm', 9);
+  const custom = decodeDifficulty({ difficulty: { enemyCount: 6, enemySpeed: 60, enemyDamage: 5 } });
+  assert.equal(resolveDifficulty(normal, 9).enemyCount, 9);
+  assert.equal(resolveDifficulty('easy', 9).enemyCount, 5);
+  assert.equal(resolveDifficulty(custom, 9).enemyCount, 6);
+  const state = createGame(viewport, () => 0.9, calm, getLevel(5));
+  assert.equal(state.enemies.length, 0);
+  assert.equal(state.items.length, 18);
 });
 
 test('enemy speed can be reduced independently down to stationary enemies', () => {
@@ -53,7 +67,7 @@ test('each game owns a snapshot of validated settings', () => {
   settings.enemyDamage = 5;
   assert.deepEqual(state.settings, { enemyCount: 2, enemySpeed: 20, enemyDamage: 1 });
   const invalid = createGame(viewport, () => 0.9, { enemyCount: 999, enemySpeed: -10, enemyDamage: NaN });
-  assert.deepEqual(invalid.settings, { enemyCount: 6, enemySpeed: 0, enemyDamage: 5 });
+  assert.deepEqual(invalid.settings, { enemyCount: 5, enemySpeed: 0, enemyDamage: 5 });
   const fractional = createGame(viewport, () => 0.9, { enemyCount: 1.7, enemySpeed: 25, enemyDamage: 2.8 });
   assert.deepEqual(fractional.settings, { enemyCount: 2, enemySpeed: 30, enemyDamage: 3 });
 });

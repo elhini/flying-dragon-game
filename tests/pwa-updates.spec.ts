@@ -22,7 +22,7 @@ test.beforeAll(async () => {
       base: './',
       logLevel: 'silent',
       build: { outDir: join(directory, version), emptyOutDir: true },
-      plugins: [{ name: 'test-release-title', transformIndexHtml: html => html.replace('<title>Flying Dragon</title>', `<title>Dragon ${version}</title>`) }],
+      plugins: [{ name: 'test-release-title', transformIndexHtml: html => html.replace(/<title>[^<]*<\/title>/, `<title>Dragon ${version}</title>`) }],
     });
   }
 });
@@ -86,7 +86,7 @@ for (const touch of [false, true]) {
     test('an update is clickable below the home screen before starting a game', async ({ page, context, releases }) => {
       await page.goto(releases.url);
       await expectOfflineReady(page);
-      const home = page.getByRole('dialog', { name: 'Flying Dragon' });
+      const home = page.getByRole('dialog', { name: 'Драконьи камни' });
       await expect(home).toBeVisible();
       releases.publish();
       await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });

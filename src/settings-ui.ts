@@ -1,19 +1,25 @@
-import { DEFAULT_SETTINGS, normalizeSettings, PRESETS } from './settings.ts';
-import type { GameSettings } from './settings.ts';
+import { getLevel, LEVEL_COUNT } from './levels.ts';
+import type { Level } from './levels.ts';
+import { decodeDifficulty, DEFAULT_SETTINGS, normalizeSettings, resolveDifficulty } from './settings.ts';
+import type { Difficulty, GameSettings, Preset } from './settings.ts';
 import { element } from './view.ts';
-import { loadResults, summarizeResults } from './results.ts';
+import { campaignProgress, summarizeResults } from './results.ts';
+import type { GameResult } from './results.ts';
 
 const storageKey = 'flying-dragon-game:settings';
 
-export function loadSettings(): GameSettings {
-  try { return normalizeSettings(JSON.parse(localStorage.getItem(storageKey) ?? 'null')); }
-  catch { return { ...DEFAULT_SETTINGS }; }
+export function loadSettings(): Difficulty {
+  try { return decodeDifficulty(JSON.parse(localStorage.getItem(storageKey) ?? 'null')); }
+  catch { return 'normal'; }
 }
 
-export function setupSettings(onStart: (settings: GameSettings) => void) {
+export function setupSettings(onStart: (difficulty: Difficulty, level: Level) => void) {
   const dialog = element<HTMLDialogElement>('#game-home');
   const form = element<HTMLFormElement>('#game-home form');
   const updateButton = element<HTMLButtonElement>('#update-game');
+  const playButton = element<HTMLButtonElement>('.settings-play');
+  const progressLabel = element('#home-progress');
+  const chapterComplete = element('#chapter-complete');
   const fields = {
     enemyCount: element<HTMLInputElement>('#enemy-count'),
     enemySpeed: element<HTMLInputElement>('#enemy-speed'),
@@ -21,8 +27,10 @@ export function setupSettings(onStart: (settings: GameSettings) => void) {
   };
   const presets = dialog.querySelectorAll<HTMLButtonElement>('[data-preset]');
   const events = new AbortController();
-  const read = (): GameSettings => normalizeSettings(Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.valueAsNumber])));
-  function render(settings: GameSettings): void {
+  let level = getLevel(1);
+  let difficulty: Difficulty = 'normal';
+  function render(): void {
+    const settings = resolveDifficulty(difficulty, level.maxEnemies);
     const labels = {
       enemyCount: String(settings.enemyCount),
       enemySpeed: `${Math.round(settings.enemySpeed / DEFAULT_SETTINGS.enemySpeed * 100)}%`,
@@ -34,30 +42,42 @@ export function setupSettings(onStart: (settings: GameSettings) => void) {
       element(`#${fields[key].id}-value`).textContent = labels[key];
     }
     for (const button of presets) {
-      const preset = PRESETS[button.dataset.preset as keyof typeof PRESETS];
-      button.setAttribute('aria-pressed', String(Object.keys(fields).every(key => preset[key as keyof GameSettings] === settings[key as keyof GameSettings])));
+      button.setAttribute('aria-pressed', String(button.dataset.preset === difficulty));
     }
   }
-  form.addEventListener('input', () => render(read()), { signal: events.signal });
+  form.addEventListener('input', () => {
+    difficulty = normalizeSettings(Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.valueAsNumber])), level.maxEnemies);
+    render();
+  }, { signal: events.signal });
   for (const button of presets) button.addEventListener('click', () => {
-    render(PRESETS[button.dataset.preset as keyof typeof PRESETS]);
+    difficulty = button.dataset.preset as Preset;
+    render();
   }, { signal: events.signal });
   // A new game always starts explicitly with the Play button.
   dialog.addEventListener('cancel', event => event.preventDefault(), { signal: events.signal });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const settings = read();
-    try { localStorage.setItem(storageKey, JSON.stringify(settings)); }
+    if (form.hidden) return;
+    try { localStorage.setItem(storageKey, JSON.stringify({ difficulty })); }
     catch { /* Storage restrictions must not prevent playing. */ }
     dialog.close();
     document.body.append(updateButton);
-    onStart(settings);
+    onStart(difficulty, level);
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }, { signal: events.signal });
   return {
-    open(settings: GameSettings): void {
-      render(settings);
-      for (const [key, count] of Object.entries(summarizeResults(loadResults()))) {
+    open(selection: Difficulty, results: readonly GameResult[]): void {
+      const progress = campaignProgress(results);
+      level = progress.level;
+      difficulty = selection;
+      fields.enemyCount.max = String(level.maxEnemies);
+      playButton.textContent = level.number === 1 ? 'Играть' : `Продолжить с уровня ${level.number}`;
+      const completed = progress.completed === LEVEL_COUNT;
+      form.hidden = completed;
+      chapterComplete.hidden = !completed;
+      progressLabel.textContent = `Уровней пройдено ${progress.completed} из ${LEVEL_COUNT}`;
+      render();
+      for (const [key, count] of Object.entries(summarizeResults(results))) {
         element(`[data-stat="${key}"]`).textContent = count.toLocaleString('ru');
       }
       // A modal makes outside elements inert; keep the update action in its top layer.

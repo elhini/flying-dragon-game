@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { holdKey, openGame, restartGame, touchInput, position } from './fixtures.ts';
+import { holdKey, nextLevel, openGame, restartGame, touchInput, position } from './fixtures.ts';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 function contextMenuCancelled(locator: Locator) {
@@ -42,6 +42,28 @@ test('starting area stays empty when the phone rotates before playing', async ({
   await expect(page.locator('#items-scale-text')).toHaveText('0 / 10');
   await expect(page.locator('#player-health-scale-text')).toHaveText('100 / 100');
 });
+test('four counters and the level indicator fit on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('./');
+  const firstRow = await page.locator('.stats-grid div').evaluateAll(cards => cards.slice(0, 4).map(card => {
+    const label = card.querySelector('dt')!;
+    const { y } = card.getBoundingClientRect();
+    return { y, label: label.textContent, fits: label.scrollWidth <= label.clientWidth };
+  }));
+  expect(firstRow.map(card => card.label)).toEqual(['Игр', 'Победы', 'Поражения', 'Кристаллов']);
+  expect(new Set(firstRow.map(card => card.y)).size).toBe(1);
+  expect(firstRow.filter(card => !card.fits)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Играть', exact: true }).tap();
+  const hud = await page.locator('#game-hud > div').evaluateAll(nodes => nodes.map(node => {
+    const { x, right } = node.getBoundingClientRect();
+    return { x, right, text: node.textContent?.trim() };
+  }));
+  expect(hud.map(cell => cell.text)).toEqual(['0 / 10', 'Уровень 1', '100 / 100']);
+  expect(hud[0]?.right).toBe(hud[1]?.x);
+  expect(hud[1]?.right).toBe(hud[2]?.x);
+});
+
 for (const outcome of ['death', 'victory']) {
   test(`keeps mobile controls in place after ${outcome} near the field edge`, async ({ page }) => {
     await openGame(page, {
@@ -53,7 +75,8 @@ for (const outcome of ['death', 'victory']) {
     await holdKey(page, 'ArrowRight', 1800);
     await expect(page.locator(outcome === 'death' ? '#game-over' : '#game-won')).toBeVisible();
     expect(await controlGeometry(page)).toEqual(before);
-    await restartGame(page, 'tap');
+    if (outcome === 'death') await restartGame(page, 'tap');
+    else await nextLevel(page, 'tap');
     expect(await controlGeometry(page)).toEqual(before);
     const touch = await touchInput(page);
     const rect = (await page.locator('#joystick').boundingBox())!;

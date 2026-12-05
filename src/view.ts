@@ -1,5 +1,6 @@
 import { RULES, dangerRadiiFor } from './game.ts';
 import type { GameState, Sprite } from './game.ts';
+import { LEVEL_COUNT } from './levels.ts';
 import { sizesFor } from './geometry.ts';
 import type { Point, Size } from './geometry.ts';
 
@@ -18,10 +19,13 @@ export function createView() {
   const field = element('#field');
   const won = element('#game-won');
   const dead = element('#game-over');
+  const victoryTitle = element('#game-victory-title');
+  const nextAction = element('#game-next-action');
   const itemsText = element('#items-scale-text');
   const itemsFill = element('#items-scale-fill');
   const healthText = element('#player-health-scale-text');
   const healthFill = element('#player-health-scale-fill');
+  const levelLabel = element('#level-label');
   const items = new Map<number, HTMLDivElement>();
   const enemies = new Map<number, HTMLDivElement>();
   const fires = new Map<number, HTMLDivElement>();
@@ -63,8 +67,14 @@ export function createView() {
       player.classList.toggle('hitting', state.enemies.some(enemy => enemy.hitting));
       won.hidden = state.status !== 'won';
       dead.hidden = state.status !== 'dead';
-      itemsText.textContent = `${state.collected} / ${RULES.items}`;
-      itemsFill.style.width = `${100 * state.collected / RULES.items}%`;
+      if (state.status === 'won') {
+        const finalLevel = state.level.number === LEVEL_COUNT;
+        victoryTitle.textContent = finalLevel ? 'Глава пройдена!' : 'Ты победил, поздравляю!';
+        nextAction.hidden = finalLevel;
+      }
+      levelLabel.textContent = `Уровень ${state.level.number}`;
+      itemsText.textContent = `${state.collected} / ${state.level.crystals}`;
+      itemsFill.style.width = `${100 * state.collected / state.level.crystals}%`;
       healthText.textContent = `${state.player.health} / ${RULES.health}`;
       healthFill.style.width = `${100 * state.player.health / RULES.health}%`;
       sync(items, state.items, 'item', (node, item) => sprite(node, item, sizes.item));

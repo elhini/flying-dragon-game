@@ -20,7 +20,7 @@ test('creation is deterministic and independent of DOM', () => {
   const state = createGame({ width: 1280, height: 720 }, () => 0.5);
   assert.deepEqual(state, createGame({ width: 1280, height: 720 }, () => 0.5));
   assert.equal(state.items.length, 10);
-  assert.equal(state.enemies.length, 6);
+  assert.equal(state.enemies.length, 5);
   assert.equal(state.player.health, 100);
   assert.equal(state.player.x, 540);
   assert.equal(state.player.y, 260);
@@ -48,7 +48,7 @@ test('the initial area is empty even when random repeatedly chooses the center',
     const sizes = sizesFor(state.viewport);
     const safe = { x: state.player.x - margin, y: state.player.y - margin, width: sizes.player.width + 2 * margin, height: sizes.player.height + 2 * margin };
     assert.equal(state.items.length, 10);
-    assert.equal(state.enemies.length, 6);
+    assert.equal(state.enemies.length, 5);
     for (const [entities, size] of [[state.items, sizes.item], [state.enemies, sizes.enemy]] as const) {
       for (const entity of entities) {
         const rect = bounds(entity, size);
@@ -155,7 +155,7 @@ test('the dragon is protected until the first gameplay interaction', () => {
   assert.equal(state.player.health, 100);
   steer(state, 0, 0);
   advanceGame(state, 1);
-  assert.equal(state.player.health, 70);
+  assert.equal(state.player.health, 75);
 });
 
 test('collecting gems updates the model and finishes only at ten', () => {

@@ -6,14 +6,19 @@ import { setupPointerControls } from './pointer-controls.ts';
 import { createView, element } from './view.ts';
 import { setupPwa } from './pwa.ts';
 import { loadSettings, setupSettings } from './settings-ui.ts';
-import { saveResult } from './results.ts';
+import { campaignProgress, loadResults, saveResult } from './results.ts';
+import { getLevel, LEVEL_COUNT } from './levels.ts';
+import type { Level } from './levels.ts';
+import { resolveDifficulty } from './settings.ts';
 
 const removePwa = setupPwa();
 
 const viewport = () => ({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight });
-let settings = loadSettings();
+let difficulty = loadSettings();
+const initialResults = loadResults();
+const initialLevel = campaignProgress(initialResults).level;
 let configuring = true;
-let state = createGame(viewport(), Math.random, settings);
+let state = createGame(viewport(), Math.random, resolveDifficulty(difficulty, initialLevel.maxEnemies), initialLevel);
 let previous: number | undefined;
 const view = createView();
 const input = createInput(command => {
@@ -29,13 +34,16 @@ const touch = setupTouchControls({
 });
 const pointer = setupPointerControls({ isFinished: () => configuring || state.status !== 'playing', onTarget: point => input.setTarget(point) });
 function resetInput(): void { input.reset(); touch.reset(); pointer.reset(); }
-const settingsUi = setupSettings(chosen => {
+function beginLevel(level: Level): void {
   resetInput();
-  settings = chosen;
-  state = createGame(viewport(), Math.random, settings);
+  state = createGame(viewport(), Math.random, resolveDifficulty(difficulty, level.maxEnemies), level);
   previous = undefined;
   configuring = false;
   view.render(state);
+}
+const settingsUi = setupSettings((chosen, level) => {
+  difficulty = chosen;
+  beginLevel(level);
 });
 
 element('#game-controls-help').textContent = window.matchMedia('(pointer: coarse)').matches
@@ -47,18 +55,21 @@ document.querySelectorAll<HTMLButtonElement>('.game-home-open').forEach(button =
   button.addEventListener('click', () => {
     resetInput();
     configuring = true;
-    settingsUi.open(settings);
+    settingsUi.open(difficulty, loadResults());
   }, { signal: events.signal });
 });
-document.querySelectorAll<HTMLButtonElement>('.game-restart').forEach(button => {
-  button.addEventListener('click', () => {
-    resetInput();
-    state = createGame(viewport(), Math.random, settings);
-    previous = undefined;
-    button.blur();
-    view.render(state);
-  }, { signal: events.signal });
-});
+const restart = element<HTMLButtonElement>('.game-restart');
+restart.addEventListener('click', () => {
+  if (configuring || state.status !== 'dead') return;
+  restart.blur();
+  beginLevel(state.level);
+}, { signal: events.signal });
+const next = element<HTMLButtonElement>('.game-next');
+next.addEventListener('click', () => {
+  if (configuring || state.status !== 'won' || state.level.number === LEVEL_COUNT) return;
+  next.blur();
+  beginLevel(getLevel(state.level.number + 1));
+}, { signal: events.signal });
 window.addEventListener('resize', () => {
   resizeGame(state, viewport());
   view.render(state);
@@ -80,6 +91,7 @@ function frame(now: number): void {
         crystals: state.collected,
         enemiesDefeated: state.enemiesDefeated,
         settings: state.settings,
+        level: state.level.number,
       });
       resetInput();
     }
@@ -89,7 +101,7 @@ function frame(now: number): void {
   frameId = requestAnimationFrame(frame);
 }
 view.render(state);
-settingsUi.open(settings);
+settingsUi.open(difficulty, initialResults);
 frameId = requestAnimationFrame(frame);
 
 // Vite replaces this module during development; release all listeners and timers.

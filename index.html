@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2b435c">
     <link rel="manifest" href="./manifest.webmanifest">
-    <title>Flying Dragon</title>
+    <title>Драконьи камни</title>
     <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
     <link rel="icon" type="image/png" href="./favicon.png" sizes="256x256">
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
@@ -15,13 +15,16 @@
       <span class="dragon-sprite" aria-hidden="true"></span>
     </div>
     <div id="field"></div>
-    <div id="items-scale" class="scale">
+    <div id="game-hud">
+      <div id="items-scale" class="scale">
         <div id="items-scale-fill" class="scale-fill"></div>
         <div id="items-scale-text" class="scale-text"></div>
-    </div>
-    <div id="player-health-scale" class="scale">
+      </div>
+      <div id="level-label" lang="ru"></div>
+      <div id="player-health-scale" class="scale">
         <div id="player-health-scale-fill" class="scale-fill"></div>
         <div id="player-health-scale-text" class="scale-text"></div>
+      </div>
     </div>
     <button id="update-game" type="button" lang="ru" title="Доступна новая версия игры" hidden>Обновить</button>
     <aside id="game-over" class="game-hint" lang="ru" role="alert" hidden>
@@ -30,55 +33,65 @@
       Чтобы открыть статистику и настройки, нажми <button class="game-home-open" type="button">Главный экран</button>
     </aside>
     <aside id="game-won" class="game-hint" lang="ru" role="status" hidden>
-      Ты победил, поздравляю!<br>
-      Чтобы начать заново, нажми <button class="game-restart" type="button">Ещё раз</button><br>
+      <span id="game-victory-title">Ты победил, поздравляю!</span><br>
+      <div id="game-next-action">Чтобы продолжить, нажми <button class="game-next" type="button">Следующий уровень</button></div>
       Чтобы открыть статистику и настройки, нажми <button class="game-home-open" type="button">Главный экран</button>
     </aside>
     <dialog id="game-home" lang="ru" aria-labelledby="game-home-title">
       <header class="home-header">
-        <h1 id="game-home-title" lang="en" tabindex="-1" autofocus>Flying Dragon</h1>
+        <h1 id="game-home-title" tabindex="-1" autofocus>Драконьи камни</h1>
       </header>
       <div class="home-content">
         <section class="home-card home-stats" aria-labelledby="stats-title">
-          <h2 id="stats-title">Статистика</h2>
+          <div class="stats-header">
+            <h2 id="stats-title">Статистика</h2>
+            <p id="home-progress"></p>
+          </div>
           <dl class="stats-grid">
-            <div><dt>Завершено игр</dt><dd data-stat="games">0</dd></div>
+            <div><dt>Игр</dt><dd data-stat="games">0</dd></div>
             <div><dt>Победы</dt><dd data-stat="wins">0</dd></div>
             <div><dt>Поражения</dt><dd data-stat="losses">0</dd></div>
+            <div><dt>Кристаллов</dt><dd data-stat="crystalBalance">0</dd></div>
             <div><dt>Собранных кристаллов<br>всего</dt><dd data-stat="crystals">0</dd></div>
             <div><dt>Собранных кристаллов<br>без смерти</dt><dd data-stat="bestCrystalStreak">0</dd></div>
             <div><dt>Убитых врагов<br>всего</dt><dd data-stat="enemiesDefeated">0</dd></div>
             <div><dt>Убитых врагов<br>без смерти</dt><dd data-stat="bestEnemyStreak">0</dd></div>
           </dl>
         </section>
-        <form class="home-card" aria-labelledby="difficulty-title">
-          <h2 id="difficulty-title">Сложность</h2>
-          <div class="settings-presets" role="group" aria-label="Сложность">
-            <button type="button" data-preset="calm" aria-pressed="false">Спокойный</button>
-            <button type="button" data-preset="easy" aria-pressed="false">Лёгкий</button>
-            <button type="button" data-preset="normal" aria-pressed="true">Обычный</button>
-          </div>
-          <div class="settings-field">
-            <label for="enemy-count">Количество врагов</label>
-            <output id="enemy-count-value" for="enemy-count">6</output>
-            <input id="enemy-count" type="range" min="0" max="6" step="1" value="6">
-          </div>
-          <div class="settings-field">
-            <label for="enemy-speed">Скорость врагов</label>
-            <output id="enemy-speed-value" for="enemy-speed">100%</output>
-            <input id="enemy-speed" type="range" min="0" max="60" step="10" value="60">
-          </div>
-          <div class="settings-field">
-            <label for="enemy-damage">Сила удара</label>
-            <output id="enemy-damage-value" for="enemy-damage">100%</output>
-            <input id="enemy-damage" type="range" min="0" max="5" step="1" value="5">
-          </div>
-          <p class="settings-help">
-            Собери все 10 кристаллов и избегай врагов.
-            <span id="game-controls-help">Зажми левую кнопку мыши, чтобы лететь к курсору, или используй стрелки. Стреляй пробелом.</span>
-          </p>
-          <button class="settings-play" type="submit">Играть</button>
-        </form>
+        <div class="home-card">
+          <form aria-labelledby="difficulty-title">
+            <h2 id="difficulty-title">Сложность</h2>
+            <div class="settings-presets" role="group" aria-label="Сложность">
+              <button type="button" data-preset="calm" aria-pressed="false">Спокойный</button>
+              <button type="button" data-preset="easy" aria-pressed="false">Лёгкий</button>
+              <button type="button" data-preset="normal" aria-pressed="true">Обычный</button>
+            </div>
+            <div class="settings-field">
+              <label for="enemy-count">Количество врагов</label>
+              <output id="enemy-count-value" for="enemy-count">5</output>
+              <input id="enemy-count" type="range" min="0" max="5" step="1" value="5">
+            </div>
+            <div class="settings-field">
+              <label for="enemy-speed">Скорость врагов</label>
+              <output id="enemy-speed-value" for="enemy-speed">100%</output>
+              <input id="enemy-speed" type="range" min="0" max="60" step="10" value="60">
+            </div>
+            <div class="settings-field">
+              <label for="enemy-damage">Сила удара</label>
+              <output id="enemy-damage-value" for="enemy-damage">100%</output>
+              <input id="enemy-damage" type="range" min="0" max="5" step="1" value="5">
+            </div>
+            <p class="settings-help">
+              Собери все кристаллы и избегай врагов.
+              <span id="game-controls-help">Зажми левую кнопку мыши, чтобы лететь к курсору, или используй стрелки. Стреляй пробелом.</span>
+            </p>
+            <button class="settings-play" type="submit">Играть</button>
+          </form>
+          <section id="chapter-complete" aria-labelledby="chapter-complete-title" hidden>
+            <h2 id="chapter-complete-title">Глава пройдена!</h2>
+            <p>Скоро тебя ждут новые уровни и боссы!</p>
+          </section>
+        </div>
       </div>
     </dialog>
     <nav id="touch-controls" aria-label="Управление драконом" hidden>

@@ -1,7 +1,7 @@
 {
   "id": "/flying-dragon-game/",
-  "name": "Flying Dragon",
-  "short_name": "Dragon",
+  "name": "Драконьи камни",
+  "short_name": "Драконьи камни",
   "description": "Собери кристаллы, управляй драконом и стреляй огнём по врагам.",
   "lang": "ru",
   "start_url": "./",
