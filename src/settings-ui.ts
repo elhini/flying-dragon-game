@@ -15,10 +15,11 @@ export function loadSettings(): Difficulty {
 
 export function setupSettings(onStart: (difficulty: Difficulty, level: Level) => void) {
   const dialog = element<HTMLDialogElement>('#game-home');
-  const form = element<HTMLFormElement>('#game-home form');
+  const form = element<HTMLFormElement>('#difficulty-settings');
   const updateButton = element<HTMLButtonElement>('#update-game');
   const playButton = element<HTMLButtonElement>('.settings-play');
   const progressLabel = element('#home-progress');
+  const startAction = element('#home-start-action');
   const chapterComplete = element('#chapter-complete');
   const fields = {
     enemyCount: element<HTMLInputElement>('#enemy-count'),
@@ -74,6 +75,7 @@ export function setupSettings(onStart: (difficulty: Difficulty, level: Level) =>
       playButton.textContent = level.number === 1 ? 'Играть' : `Продолжить с уровня ${level.number}`;
       const completed = progress.completed === LEVEL_COUNT;
       form.hidden = completed;
+      startAction.hidden = completed;
       chapterComplete.hidden = !completed;
       progressLabel.textContent = `Уровней пройдено ${progress.completed} из ${LEVEL_COUNT}`;
       render();

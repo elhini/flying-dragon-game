@@ -58,35 +58,37 @@
             <div><dt>Убитых врагов<br>без смерти</dt><dd data-stat="bestEnemyStreak">0</dd></div>
           </dl>
         </section>
-        <div class="home-card">
-          <form aria-labelledby="difficulty-title">
-            <h2 id="difficulty-title">Сложность</h2>
-            <div class="settings-presets" role="group" aria-label="Сложность">
-              <button type="button" data-preset="calm" aria-pressed="false">Спокойный</button>
-              <button type="button" data-preset="easy" aria-pressed="false">Лёгкий</button>
-              <button type="button" data-preset="normal" aria-pressed="true">Обычный</button>
-            </div>
-            <div class="settings-field">
-              <label for="enemy-count">Количество врагов</label>
-              <output id="enemy-count-value" for="enemy-count">5</output>
-              <input id="enemy-count" type="range" min="0" max="5" step="1" value="5">
-            </div>
-            <div class="settings-field">
-              <label for="enemy-speed">Скорость врагов</label>
-              <output id="enemy-speed-value" for="enemy-speed">100%</output>
-              <input id="enemy-speed" type="range" min="0" max="60" step="10" value="60">
-            </div>
-            <div class="settings-field">
-              <label for="enemy-damage">Сила удара</label>
-              <output id="enemy-damage-value" for="enemy-damage">100%</output>
-              <input id="enemy-damage" type="range" min="0" max="5" step="1" value="5">
-            </div>
+        <form id="difficulty-settings" class="home-card" aria-labelledby="difficulty-title">
+          <h2 id="difficulty-title">Сложность</h2>
+          <div class="settings-presets" role="group" aria-label="Сложность">
+            <button type="button" data-preset="calm" aria-pressed="false">Спокойный</button>
+            <button type="button" data-preset="easy" aria-pressed="false">Лёгкий</button>
+            <button type="button" data-preset="normal" aria-pressed="true">Обычный</button>
+          </div>
+          <div class="settings-field">
+            <label for="enemy-count">Количество врагов</label>
+            <output id="enemy-count-value" for="enemy-count">5</output>
+            <input id="enemy-count" type="range" min="0" max="5" step="1" value="5">
+          </div>
+          <div class="settings-field">
+            <label for="enemy-speed">Скорость врагов</label>
+            <output id="enemy-speed-value" for="enemy-speed">100%</output>
+            <input id="enemy-speed" type="range" min="0" max="60" step="10" value="60">
+          </div>
+          <div class="settings-field">
+            <label for="enemy-damage">Сила удара</label>
+            <output id="enemy-damage-value" for="enemy-damage">100%</output>
+            <input id="enemy-damage" type="range" min="0" max="5" step="1" value="5">
+          </div>
+        </form>
+        <div class="home-card home-start">
+          <div id="home-start-action">
             <p class="settings-help">
               Собери все кристаллы и избегай врагов.
               <span id="game-controls-help">Зажми левую кнопку мыши, чтобы лететь к курсору, или используй стрелки. Стреляй пробелом.</span>
             </p>
-            <button class="settings-play" type="submit">Играть</button>
-          </form>
+            <button class="settings-play" type="submit" form="difficulty-settings">Играть</button>
+          </div>
           <section id="chapter-complete" aria-labelledby="chapter-complete-title" hidden>
             <h2 id="chapter-complete-title">Глава пройдена!</h2>
             <p>Скоро тебя ждут новые уровни и боссы!</p>

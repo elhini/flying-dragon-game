@@ -156,6 +156,8 @@ body:has(#update-game:not([hidden])) {
 @media (min-width: 768px) {
     .home-content { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 }
+.home-start,
+.home-content:has(#difficulty-settings[hidden]) .home-stats { grid-column: 1 / -1; }
 .home-card {
     box-sizing: border-box;
     padding: clamp(14px, 2.5vw, 24px);
@@ -219,7 +221,7 @@ body:has(#update-game:not([hidden])) {
 .settings-field { display: grid; grid-template-columns: 1fr auto; align-items: center; margin-top: 6px; }
 .settings-field output { font-size: 14px; font-weight: bold; }
 .settings-field input { grid-column: 1 / -1; box-sizing: border-box; width: 100%; height: 44px; margin: 0; accent-color: #397c64; }
-.settings-help { margin: 8px 0 16px; color: #526477; font-size: 13px; line-height: 1.5; }
+.settings-help { margin: 0 0 12px; color: #526477; font-size: 13px; line-height: 1.5; }
 .settings-play { width: 100%; min-height: 48px; border: 0; border-radius: 10px; background: #397c64; color: white; font: bold 20px/1.4 sans-serif; cursor: pointer; }
 
 #player {

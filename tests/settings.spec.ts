@@ -13,6 +13,21 @@ test('settings are shown before play and slider keys cannot move the dragon', as
   await expect(dialog(page)).not.toContainText('Нулевой удар');
   await expect(dialog(page)).not.toContainText('Можно играть без интернета.');
   await expect(page.locator('#game-help')).toHaveCount(0);
+  const form = dialog(page).getByRole('form', { name: 'Сложность' });
+  const play = dialog(page).getByRole('button', { name: 'Играть', exact: true });
+  await expect(form.getByRole('button', { name: 'Играть', exact: true })).toHaveCount(0);
+  const cards = await dialog(page).locator('.home-content > .home-card').evaluateAll(nodes =>
+    nodes.map(node => {
+      const { x, right, y, bottom } = node.getBoundingClientRect();
+      return { x, right, y, bottom };
+    }),
+  );
+  expect(cards).toHaveLength(3);
+  const [stats, settings, start] = cards;
+  expect(stats!.y).toBe(settings!.y);
+  expect(start!.y).toBeGreaterThan(Math.max(stats!.bottom, settings!.bottom));
+  expect([start!.x, start!.right]).toEqual([stats!.x, settings!.right]);
+  expect(await play.evaluate((button: HTMLButtonElement) => button.form?.id)).toBe(await form.getAttribute('id'));
   expect(await values(page)).toEqual([5, 60, 5]);
   const before = await position(page);
   const count = page.getByRole('slider', { name: 'Количество врагов' });
