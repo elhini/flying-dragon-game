@@ -57,9 +57,14 @@ test('four counters and the level indicator fit on a narrow phone', async ({ pag
   await page.getByRole('button', { name: 'Играть', exact: true }).tap();
   const hud = await page.locator('#game-hud > div').evaluateAll(nodes => nodes.map(node => {
     const { x, right } = node.getBoundingClientRect();
-    return { x, right, text: node.textContent?.trim() };
+    const fits = Array.from(node.querySelectorAll('.scale-text > span')).every(child => {
+      const bounds = child.getBoundingClientRect();
+      return bounds.x >= x && bounds.right <= right;
+    });
+    return { x, right, fits, text: node.textContent?.replace(/\s+/g, ' ').trim() };
   }));
-  expect(hud.map(cell => cell.text)).toEqual(['0 / 10', 'Уровень 1', '100 / 100']);
+  expect(hud.map(cell => cell.text)).toEqual(['💎 0 / 10', 'Уровень 1', '❤️ 100 / 100']);
+  expect(hud.every(cell => cell.fits)).toBe(true);
   expect(hud[0]?.right).toBe(hud[1]?.x);
   expect(hud[1]?.right).toBe(hud[2]?.x);
 });

@@ -360,11 +360,15 @@ body:has(#update-game:not([hidden])) {
 .scale-text {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25em;
     white-space: nowrap;
-    font: clamp(16px, 5vw, 28px)/1 sans-serif;
+    font: clamp(12px, 5vw, 28px)/1 sans-serif;
 }
+
+.scale-icon { font-size: 0.85em; }
 
 #items-scale-fill {
     background-color: green;
