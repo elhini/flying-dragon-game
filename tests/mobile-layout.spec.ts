@@ -50,7 +50,7 @@ test('four counters and the level indicator fit on a narrow phone', async ({ pag
     const { y } = card.getBoundingClientRect();
     return { y, label: label.textContent, fits: label.scrollWidth <= label.clientWidth };
   }));
-  expect(firstRow.map(card => card.label)).toEqual(['Игр', 'Победы', 'Поражения', 'Кристаллов']);
+  expect(firstRow.map(card => card.label)).toEqual(['Игр', 'Побед', 'Поражений', 'Кристаллов']);
   expect(new Set(firstRow.map(card => card.y)).size).toBe(1);
   expect(firstRow.filter(card => !card.fits)).toEqual([]);
 
