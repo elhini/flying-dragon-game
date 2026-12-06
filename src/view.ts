@@ -16,6 +16,7 @@ function place(node: HTMLElement, point: Point, size: Size): void {
 
 export function createView() {
   const player = element('#player');
+  const pickupHalo = element('.pickup-halo');
   const field = element('#field');
   const won = element('#game-won');
   const dead = element('#game-over');
@@ -29,6 +30,8 @@ export function createView() {
   const items = new Map<number, HTMLDivElement>();
   const enemies = new Map<number, HTMLDivElement>();
   const fires = new Map<number, HTMLDivElement>();
+  let previousCollected = 0;
+  let pickupPulse: Animation | undefined;
 
   function sync<T extends { id: number }>(cache: Map<number, HTMLDivElement>, entities: readonly T[], className: string, update: (node: HTMLDivElement, entity: T) => void): void {
     const ids = new Set(entities.map(entity => entity.id));
@@ -65,6 +68,13 @@ export function createView() {
       player.classList.toggle('dead', state.status === 'dead');
       player.classList.toggle('won', state.status === 'won');
       player.classList.toggle('hitting', state.enemies.some(enemy => enemy.hitting));
+      if (state.collected !== previousCollected) {
+        pickupPulse?.cancel();
+        pickupPulse = state.collected > previousCollected
+          ? pickupHalo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: 'ease-out' })
+          : undefined;
+        previousCollected = state.collected;
+      }
       won.hidden = state.status !== 'won';
       dead.hidden = state.status !== 'dead';
       if (state.status === 'won') {

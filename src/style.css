@@ -258,7 +258,8 @@ body:has(#update-game:not([hidden])) {
 }
 
 #player::after,
-.enemy::after {
+.enemy::after,
+.pickup-halo {
     position: absolute;
     left: 50%;
     top: 50%;
@@ -272,6 +273,10 @@ body:has(#update-game:not([hidden])) {
     background: rgb(229 57 53 / 14%);
     box-shadow: 0 0 8px rgb(229 57 53 / 55%);
     pointer-events: none;
+}
+
+#player::after,
+.enemy::after {
     content: none;
 }
 
@@ -286,11 +291,14 @@ body:has(#update-game:not([hidden])) {
     animation: danger-pulse 700ms ease-in-out infinite;
 }
 
-#player.won::after {
+#player.won::after,
+.pickup-halo {
     color: #2e7d32;
     background: rgb(46 125 50 / 14%);
     box-shadow: 0 0 8px rgb(46 125 50 / 55%);
 }
+
+.pickup-halo { opacity: 0; }
 
 @keyframes danger-pulse {
     0%, 100% { opacity: 0.35; }

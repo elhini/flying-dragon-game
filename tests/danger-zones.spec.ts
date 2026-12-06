@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Locator } from '@playwright/test';
-import { holdKey, openGame, restartGame } from './fixtures.ts';
+import { holdKey, nextLevel, openGame, restartGame } from './fixtures.ts';
 
 async function circle(node: Locator) {
   return node.evaluate(element => {
@@ -81,4 +81,33 @@ test('death keeps the same danger diameters and restart clears the circles', asy
   await restartGame(page, 'click');
   expect((await circle(page.locator('#player'))).content).toBe('none');
   await expect(page.locator('.enemy.hitting')).toHaveCount(0);
+});
+
+test('collecting stones pulses a green halo, including the final pickup', async ({ page }) => {
+  await openGame(page, {
+    items: [{ x: 765, y: 310 }, ...Array.from({ length: 9 }, () => ({ x: 825, y: 310 }))],
+    enemies: [{ x: 1100, y: 600 }],
+  });
+  const halo = page.locator('#player .pickup-halo');
+  await expect(halo).toHaveCSS('opacity', '0');
+  await holdKey(page, 'ArrowRight', 300);
+  await expect(page.locator('#items-scale-text')).toHaveText('1 / 10');
+  await expect(halo).toHaveCSS('border-color', 'rgb(46, 125, 50)');
+  await expect(halo).toHaveCSS('width', '200px');
+  const pulse = await halo.evaluateHandle(node => {
+    const animation = node.getAnimations()[0]!;
+    animation.pause();
+    animation.currentTime = 0;
+    return animation;
+  });
+  await expect(halo).toHaveCSS('opacity', '1');
+  await pulse.evaluate(animation => animation.finish());
+  await expect(halo).toHaveCSS('opacity', '0');
+
+  await holdKey(page, 'ArrowRight', 300);
+  await expect(page.locator('#game-won')).toBeVisible();
+  expect(await halo.evaluate((node, previous) => node.getAnimations().some(animation => animation !== previous), pulse)).toBe(true);
+  await pulse.dispose();
+  await nextLevel(page, 'click');
+  await expect(halo).toHaveCSS('opacity', '0');
 });
