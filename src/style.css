@@ -152,10 +152,7 @@ body:has(#update-game:not([hidden])) {
     font: bold clamp(32px, 6vw, 62px)/1.1 Georgia, serif;
 }
 .home-header h1:focus { outline: none; }
-.home-content { display: grid; gap: 14px; align-items: start; }
-@media (min-width: 768px) {
-    .home-content { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-}
+.home-content { display: grid; gap: 14px; }
 .home-start,
 .home-content:has(#difficulty-settings[hidden]) .home-stats { grid-column: 1 / -1; }
 .home-card {
@@ -205,6 +202,12 @@ body:has(#update-game:not([hidden])) {
     .stats-grid div:nth-child(-n+4) dt { font-size: 11px; }
 }
 .stats-grid dd { margin: 0; font-size: 23px; line-height: 1; overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+    .home-content { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .home-stats { display: grid; grid-template-rows: auto 1fr; }
+    .stats-grid { row-gap: 12px; }
+    .stats-grid div { justify-content: center; }
+}
 .settings-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 .settings-presets button {
     flex: 1;

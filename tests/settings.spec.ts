@@ -25,7 +25,8 @@ test('settings are shown before play and slider keys cannot move the dragon', as
   expect(cards).toHaveLength(3);
   const [stats, settings, start] = cards;
   expect(stats!.y).toBe(settings!.y);
-  expect(start!.y).toBeGreaterThan(Math.max(stats!.bottom, settings!.bottom));
+  expect(stats!.bottom).toBe(settings!.bottom);
+  expect(start!.y).toBeGreaterThan(stats!.bottom);
   expect([start!.x, start!.right]).toEqual([stats!.x, settings!.right]);
   expect(await play.evaluate((button: HTMLButtonElement) => button.form?.id)).toBe(await form.getAttribute('id'));
   expect(await values(page)).toEqual([5, 60, 5]);
@@ -41,9 +42,9 @@ test('settings are shown before play and slider keys cannot move the dragon', as
 test('presets set all three sliders and the selected settings survive an offline reload', async ({ page, context }) => {
   await page.goto('./');
   for (const [name, expected, percentages] of [
-    ['Спокойный', [0, 0, 0], ['0%', '0%']],
-    ['Лёгкий', [3, 30, 2], ['50%', '40%']],
-    ['Обычный', [5, 60, 5], ['100%', '100%']],
+    ['Спокойная', [0, 0, 0], ['0%', '0%']],
+    ['Лёгкая', [3, 30, 2], ['50%', '40%']],
+    ['Обычная', [5, 60, 5], ['100%', '100%']],
   ] as const) {
     const button = page.getByRole('button', { name, exact: true });
     await button.click();
@@ -53,7 +54,7 @@ test('presets set all three sliders and the selected settings survive an offline
     await expect(page.locator('#enemy-speed')).toHaveAttribute('aria-valuetext', percentages[0]);
     await expect(page.locator('#enemy-damage')).toHaveAttribute('aria-valuetext', percentages[1]);
   }
-  await page.getByRole('button', { name: 'Лёгкий', exact: true }).click();
+  await page.getByRole('button', { name: 'Лёгкая', exact: true }).click();
   await page.getByRole('button', { name: 'Играть', exact: true }).click();
   await expect(dialog(page)).not.toBeVisible();
   await expect(page.locator('.enemy')).toHaveCount(3);
@@ -68,7 +69,7 @@ test('presets set all three sliders and the selected settings survive an offline
 
 test('a peaceful game can advance without enemies or changing its settings', async ({ page }) => {
   await openGame(page, { items: [{ x: 900, y: 310 }] }, false);
-  await page.getByRole('button', { name: 'Спокойный', exact: true }).click();
+  await page.getByRole('button', { name: 'Спокойная', exact: true }).click();
   await page.getByRole('button', { name: 'Играть', exact: true }).click();
   await expect(page.locator('.enemy')).toHaveCount(0);
   await holdKey(page, 'ArrowRight', 2000);
@@ -77,7 +78,7 @@ test('a peaceful game can advance without enemies or changing its settings', asy
   await expect(dialog(page)).not.toBeVisible();
   await page.reload();
   expect(await values(page)).toEqual([0, 0, 0]);
-  await page.getByRole('button', { name: 'Обычный', exact: true }).click();
+  await page.getByRole('button', { name: 'Обычная', exact: true }).click();
   await page.getByRole('button', { name: 'Продолжить с уровня 2', exact: true }).click();
   await expect(page.locator('.enemy')).toHaveCount(6);
 });
@@ -103,7 +104,7 @@ for (const unavailable of [false, true]) {
     }, unavailable);
     await page.goto('./');
     expect(await values(page)).toEqual([5, 60, 5]);
-    await page.getByRole('button', { name: 'Спокойный', exact: true }).click();
+    await page.getByRole('button', { name: 'Спокойная', exact: true }).click();
     await page.getByRole('button', { name: 'Играть', exact: true }).click();
     await expect(dialog(page)).not.toBeVisible();
     await expect(page.locator('.enemy')).toHaveCount(0);
@@ -136,7 +137,7 @@ test.describe('mobile settings', () => {
     test.use({ viewport: { width: 844, height: 390 } });
     test('a touch swipe reveals Play and starts a peaceful game', async ({ page }) => {
       await page.goto('./');
-      await page.getByRole('button', { name: 'Спокойный', exact: true }).tap();
+      await page.getByRole('button', { name: 'Спокойная', exact: true }).tap();
       const panel = (await dialog(page).boundingBox())!;
       const scrollStart = await dialog(page).evaluate(node => node.scrollTop);
       const finger = await touchInput(page);
