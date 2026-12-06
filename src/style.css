@@ -19,7 +19,7 @@ body {
 }
 
 body:has(#update-game:not([hidden])) {
-    --update-space: calc(64px + env(safe-area-inset-bottom, 0px));
+    --update-space: calc(72px + env(safe-area-inset-bottom, 0px));
 }
 
 #field {
@@ -226,6 +226,13 @@ body:has(#update-game:not([hidden])) {
 .settings-field input { grid-column: 1 / -1; box-sizing: border-box; width: 100%; height: 44px; margin: 0; accent-color: #397c64; }
 .settings-help { margin: 0 0 12px; color: #526477; font-size: 13px; line-height: 1.5; }
 .settings-play { width: 100%; min-height: 48px; border: 0; border-radius: 10px; background: #397c64; color: white; font: bold 20px/1.4 sans-serif; cursor: pointer; }
+
+@media (max-width: 767px) {
+    .home-stats, #difficulty-settings { padding-block: 10px; }
+    .stats-header, #difficulty-settings h2, .settings-presets { margin-bottom: 8px; }
+    .stats-grid div { padding-block: 5px; }
+    .settings-field { margin-top: 4px; }
+}
 
 #player {
     position: absolute; 

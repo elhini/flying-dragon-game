@@ -102,7 +102,7 @@ for (const touch of [false, true]) {
       const viewport = page.viewportSize()!;
       expect(buttonBox.x + buttonBox.width / 2).toBeCloseTo(viewport.width / 2, 0);
       expect(buttonBox.y + buttonBox.height).toBeCloseTo(viewport.height - 16, 0);
-      expect(buttonBox.y).toBeGreaterThan(homeBox.y + homeBox.height);
+      expect(buttonBox.y - (homeBox.y + homeBox.height)).toBeCloseTo(12, 0);
     });
     test('the update button applies a downloaded release offline without reloading other games', async ({ page, context, releases }) => {
       await page.goto(releases.url);
